@@ -33,6 +33,7 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 export function RadarScreen() {
   const navigation = useNavigation();
   const {
+    huariques,
     coverageZone,
     h3Index,
     isLoading,
@@ -46,8 +47,17 @@ export function RadarScreen() {
     filteredHuariques,
   } = useRadar();
 
+  const scrollRef = React.useRef(null);
   const [selectedChip, setSelectedChip] = useState('Todos');
-  const { isFavorite, toggleFavorite } = useDemoData();
+  const [selectedHuariqueId, setSelectedHuariqueId] = useState(null);
+  const { isFavorite, toggleFavorite, rememberPlaces } = useDemoData();
+
+  React.useEffect(() => {
+    if (huariques?.length) {
+      rememberPlaces(huariques);
+    }
+  }, [huariques, rememberPlaces]);
+
   const visibleHuariques = filteredHuariques.filter((place) => {
     if (selectedChip === 'Todos') return true;
     if (selectedChip === 'Más Bravos') return place.rating >= 4.8;
@@ -78,6 +88,7 @@ export function RadarScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
@@ -85,9 +96,11 @@ export function RadarScreen() {
         <View style={styles.header}>
           <Ionicons name="restaurant" size={24} color={colors.primary} />
           <Text style={styles.headerTitle}>Radar Huariques</Text>
-          <View style={styles.demoBadge}>
-            <Text style={styles.demoBadgeText}>DEMO</Text>
-          </View>
+          {DEMO_MODE ? (
+            <View style={styles.demoBadge}>
+              <Text style={styles.demoBadgeText}>DEMO</Text>
+            </View>
+          ) : null}
           <TouchableOpacity style={styles.headerIcon}>
             <Ionicons name="search" size={24} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -126,19 +139,21 @@ export function RadarScreen() {
         </View>
 
         {/* Map */}
-        <View style={{ height: SCREEN_HEIGHT * 0.33, width: SCREEN_WIDTH }}>
+        <View style={{ height: SCREEN_HEIGHT * 0.35, width: SCREEN_WIDTH }}>
           <RadarMap
             huariques={visibleHuariques}
             coverageZone={coverageZone}
             userCoords={userCoords}
             h3Index={h3Index}
+            selectedId={selectedHuariqueId}
+            onSelectHuarique={setSelectedHuariqueId}
           />
         </View>
 
         {/* Section header */}
         <View style={styles.sectionHeader}>
           <Ionicons name="restaurant" size={16} color={colors.primary} />
-          <Text style={styles.sectionTitle}> {DEMO_MODE ? 'Huariques para descubrir' : 'Huariques en este Hexágono'}</Text>
+          <Text style={styles.sectionTitle}> {DEMO_MODE ? 'Huariques para descubrir' : 'Huariques cercanos (3 anillos H3)'}</Text>
           <Text style={styles.sectionCount}>{visibleHuariques.length} cerca</Text>
         </View>
 
@@ -163,12 +178,16 @@ export function RadarScreen() {
                 huarique={item}
                 isFavorite={isFavorite(item.id)}
                 onToggleFavorite={() => toggleFavorite(item.id)}
-                onPressDetail={() => navigation.navigate('HuariqueDetail', { id: item.id })}
-                onPressRoute={
-                  ENABLE_ROUTES
-                    ? () => navigation.navigate('RouteSimulation', { restaurantId: item.id })
-                    : undefined
+                onPressDetail={() =>
+                  navigation.navigate('HuariqueDetail', {
+                    id: item.id,
+                    distanceMeters: item.distanceMeters,
+                  })
                 }
+                onPressRoute={() => {
+                  setSelectedHuariqueId(item.id);
+                  scrollRef.current?.scrollTo({ y: 0, animated: true });
+                }}
               />
             )}
           />

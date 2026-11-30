@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import { useDependencies } from '../../../app/providers/DependencyProvider.jsx';
 import { colors } from '../../../shared/interfaces/theme/colors.js';
 import { typography } from '../../../shared/interfaces/theme/typography.js';
 import { spacing } from '../../../shared/interfaces/theme/spacing.js';
@@ -25,6 +27,34 @@ export function HuariqueCard({
     distanceMeters,
   } = huarique;
   const [imageFailed, setImageFailed] = useState(false);
+  const container = useDependencies();
+  const useMockCommunity = container.mockFlags?.community ?? true;
+  const [liveStats, setLiveStats] = useState(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (useMockCommunity || !huarique.id) return undefined;
+      let active = true;
+      container.community.reviewsHandler
+        .execute(huarique.id)
+        .then((reviews) => {
+          if (!active || !Array.isArray(reviews)) return;
+          if (reviews.length === 0) {
+            setLiveStats({ rating: '—', reviewCount: 0 });
+            return;
+          }
+          const avg = reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviews.length;
+          setLiveStats({ rating: avg.toFixed(1), reviewCount: reviews.length });
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }, [useMockCommunity, huarique.id, container]),
+  );
+
+  const displayRating = liveStats ? liveStats.rating : rating;
+  const displayReviewCount = liveStats ? liveStats.reviewCount : reviewCount;
 
   // formatWalkingTime expects minutes, distance in meters → walking ~1.3 m/s → meters/78 ≈ min
   const walkingMinutes = distanceMeters / 78;
@@ -33,10 +63,10 @@ export function HuariqueCard({
     <Card style={styles.card}>
       {/* Hero image */}
       <View style={styles.imageContainer}>
-        {imageFailed ? (
+        {!photo || imageFailed ? (
           <View style={styles.imagePlaceholder}>
             <Ionicons name="restaurant-outline" size={38} color={colors.primary} />
-            <Text style={styles.placeholderText}>Imagen de muestra</Text>
+            <Text style={styles.placeholderText}>Sin foto</Text>
           </View>
         ) : (
           <Image
@@ -72,7 +102,7 @@ export function HuariqueCard({
         <View style={styles.ratingRow}>
           <Ionicons name="star" size={14} color={colors.warning} />
           <Text style={styles.ratingText}>
-            {' '}{rating} ({reviewCount})
+            {' '}{displayRating} ({displayReviewCount})
           </Text>
         </View>
 
@@ -102,7 +132,7 @@ export function HuariqueCard({
           {onPressRoute && (
             <View style={styles.buttonWrap}>
               <Button variant="primary" onPress={onPressRoute} size="sm">
-                Ir en Ruta
+                Ver Ruta
               </Button>
             </View>
           )}

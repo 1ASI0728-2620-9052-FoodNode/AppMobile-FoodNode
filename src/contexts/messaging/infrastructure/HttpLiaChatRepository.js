@@ -22,6 +22,11 @@ export class HttpLiaChatRepository extends ILiaChatRepository {
     };
   }
 
+  async getMyConversations() {
+    const response = await httpClient.get('/messaging/conversations/me');
+    return Array.isArray(response.data) ? response.data : [];
+  }
+
   async getMyConversation() {
     const response = await httpClient.get('/messaging/conversations/me');
     return selectMyConversation(response.data);

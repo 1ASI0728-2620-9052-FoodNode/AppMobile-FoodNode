@@ -12,7 +12,7 @@ export function DemoPlaceCard({ place, isFavorite = false, onToggleFavorite, foo
   return (
     <Card style={styles.card}>
       <View style={styles.imageWrap}>
-        {!imageFailed ? (
+        {place.photo && !imageFailed ? (
           <Image
             source={{ uri: place.photo }}
             style={styles.image}
@@ -22,7 +22,7 @@ export function DemoPlaceCard({ place, isFavorite = false, onToggleFavorite, foo
         ) : (
           <View style={styles.imagePlaceholder}>
             <Ionicons name="restaurant-outline" size={38} color={colors.primary} />
-            <Text style={styles.placeholderText}>Imagen de muestra</Text>
+            <Text style={styles.placeholderText}>Sin foto</Text>
           </View>
         )}
         {onToggleFavorite ? (

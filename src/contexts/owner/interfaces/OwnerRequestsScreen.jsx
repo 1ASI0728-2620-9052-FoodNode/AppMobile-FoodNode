@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   ScrollView,
@@ -7,10 +7,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenContainer } from '../../../shared/interfaces/ui/ScreenContainer.jsx';
 import { Card } from '../../../shared/interfaces/ui/Card.jsx';
 import { colors, spacing, typography } from '../../../shared/interfaces/theme/index.js';
+import { useDemoData } from '../../../app/providers/DemoDataProvider.jsx';
+import { DEMO_MODE } from '../../../shared/demo/demoMode.js';
+import { httpClient } from '../../../shared/infrastructure/httpClient.js';
 
 const INITIAL_REQUESTS = [
   {
@@ -55,7 +59,41 @@ const FILTERS = [
 ];
 
 export function OwnerRequestsScreen() {
-  const [requests, setRequests] = useState(INITIAL_REQUESTS.map((item) => ({ ...item, status: 'pending' })));
+  const { reservations, updateReservationStatus, refreshHuariqueReservations } = useDemoData();
+  const [demoRequests, setDemoRequests] = useState(
+    () => (DEMO_MODE ? INITIAL_REQUESTS.map((item) => ({ ...item, status: 'pending' })) : []),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (DEMO_MODE) return;
+      httpClient
+        .get('/business-api/huariques/me')
+        .then((res) => {
+          if (res?.data?.id) {
+            return refreshHuariqueReservations(res.data.id);
+          }
+          return null;
+        })
+        .catch(() => {});
+    }, [refreshHuariqueReservations]),
+  );
+  const requests = useMemo(() => {
+    const mapped = reservations.map((r) => ({
+      id: r.id,
+      name: r.dinerName || 'Explorador Foodly',
+      time: r.time || '13:00',
+      date: r.date || 'Hoy',
+      party: r.partySize ?? r.party ?? 2,
+      occasion: r.huariqueName ? `${r.huariqueName} · ${r.occasion || 'Reserva'}` : r.occasion || 'Reserva',
+      note: r.notes || 'Solicitud enviada desde la app móvil.',
+      message: `Mesa para ${r.partySize ?? r.party ?? 2} confirmada (${r.code})`,
+      status: r.status === 'confirmed' ? 'approved' : r.status || 'pending',
+      isShared: true,
+    }));
+    return [...mapped, ...demoRequests];
+  }, [reservations, demoRequests]);
+
   const [filter, setFilter] = useState('pending');
   const filteredRequests = useMemo(
     () => requests.filter((request) => request.status === filter),
@@ -65,12 +103,19 @@ export function OwnerRequestsScreen() {
   const approvedCount = requests.filter((request) => request.status === 'approved').length;
 
   const updateRequest = (id, status) => {
-    setRequests((current) => current.map((request) => (
-      request.id === id ? { ...request, status } : request
-    )));
+    const target = requests.find((r) => r.id === id);
+    if (target?.isShared) {
+      updateReservationStatus(id, status);
+    } else {
+      setDemoRequests((current) => current.map((request) => (
+        request.id === id ? { ...request, status } : request
+      )));
+    }
     Alert.alert(
       status === 'approved' ? 'Reserva aprobada' : 'Solicitud rechazada',
-      'El cambio se guardó en esta vista.',
+      status === 'approved'
+        ? 'El explorador ya puede ver su reserva aprobada.'
+        : 'La solicitud fue rechazada.',
     );
   };
 

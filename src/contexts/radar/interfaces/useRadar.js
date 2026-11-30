@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useDependencies } from '../../../app/providers/DependencyProvider.jsx';
 import { DEMO_MODE } from '../../../shared/demo/demoMode.js';
 
+const DEFAULT_K_RING = 3;
+
 export function useRadar() {
   const container = useDependencies();
   const { locationProvider } = container.radar;
@@ -9,6 +11,7 @@ export function useRadar() {
   const [huariques, setHuariques] = useState([]);
   const [coverageZone, setCoverageZone] = useState(null);
   const [h3Index, setH3Index] = useState(null);
+  const [kRing, setKRing] = useState(DEFAULT_K_RING);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [locationLabel, setLocationLabel] = useState('Mi ubicación');
@@ -47,10 +50,10 @@ export function useRadar() {
 
       const [searchResult, zone] = await Promise.all([
         searchHandler
-          ? searchHandler.execute(coords.latitude, coords.longitude, 1)
+          ? searchHandler.execute(coords.latitude, coords.longitude, kRing)
           : Promise.resolve({ items: [], total: 0, isEmpty: true }),
         coverageHandler
-          ? Promise.resolve(coverageHandler.execute(coords.latitude, coords.longitude, 1))
+          ? Promise.resolve(coverageHandler.execute(coords.latitude, coords.longitude, kRing))
           : Promise.resolve(null),
       ]);
 
@@ -64,7 +67,7 @@ export function useRadar() {
     } finally {
       setIsLoading(false);
     }
-  }, [container, locationProvider]);
+  }, [container, locationProvider, kRing]);
 
   useEffect(() => {
     load();
@@ -87,6 +90,8 @@ export function useRadar() {
     huariques,
     coverageZone,
     h3Index,
+    kRing,
+    setKRing,
     isLoading,
     error,
     locationLabel,

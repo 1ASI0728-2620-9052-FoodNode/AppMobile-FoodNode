@@ -17,13 +17,7 @@ import { Card } from '../../../shared/interfaces/ui/Card.jsx';
 import { colors } from '../../../shared/interfaces/theme/colors.js';
 import { typography } from '../../../shared/interfaces/theme/typography.js';
 import { spacing } from '../../../shared/interfaces/theme/spacing.js';
-import { Roles } from '../domain/Role.js';
 import { useAuthContext } from './AuthProvider.jsx';
-
-const ROLE_LABELS = {
-  [Roles.GASTRONOMIC_EXPLORER]: 'Explorador',
-  [Roles.HUARIQUE_OWNER]: 'Dueño Huarique',
-};
 
 export function AuthScreen() {
   const { register, login, isLoading, error: authError, clearError } = useAuthContext();
@@ -32,7 +26,6 @@ export function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [role, setRole] = useState(Roles.GASTRONOMIC_EXPLORER);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [promoChecked, setPromoChecked] = useState(false);
@@ -41,8 +34,10 @@ export function AuthScreen() {
 
   const generateUsername = useCallback(
     (emailStr, suffix) => {
-      const local = emailStr.split('@')[0] || '';
-      return suffix > 0 ? `${local}${suffix}` : local;
+      const raw = (emailStr.split('@')[0] || 'user').replace(/[^a-zA-Z0-9_]/g, '_');
+      const base = raw.length >= 3 ? raw : `${raw}___`.slice(0, 3);
+      const suffixStr = suffix > 0 ? String(suffix) : '';
+      return `${base.slice(0, 30 - suffixStr.length)}${suffixStr}`;
     },
     [],
   );
@@ -87,7 +82,7 @@ export function AuthScreen() {
     try {
       if (isRegister) {
         const username = generateUsername(email, usernameSuffix);
-        await register({ email: email.trim(), password, name: '', username, role });
+        await register({ email: email.trim(), password, name: '', username, role: Roles.GASTRONOMIC_EXPLORER });
       } else {
         await login({ email: email.trim(), password });
       }
@@ -98,13 +93,13 @@ export function AuthScreen() {
         setUsernameSuffix(nextSuffix);
         try {
           const username = generateUsername(email, nextSuffix);
-          await register({ email: email.trim(), password, name: '', username, role });
+          await register({ email: email.trim(), password, name: '', username, role: Roles.GASTRONOMIC_EXPLORER });
         } catch (_retryErr) {
           // error already set by useAuth
         }
       }
     }
-  }, [email, password, confirmPassword, role, isRegister, usernameSuffix, validate]);
+  }, [email, password, confirmPassword, isRegister, usernameSuffix, validate]);
 
   const handleGooglePress = useCallback(() => {
     if (Platform.OS === 'web') {
@@ -139,25 +134,6 @@ export function AuthScreen() {
               Descubre los huariques más auténticos de Lima, recomendados por la comunidad criolla.
             </Text>
           </View>
-
-          {/* ── Role Selector (register only) ── */}
-          {isRegister && (
-            <View style={styles.section}>
-              <Text style={styles.sectionLabel}>¿CÓMO DESEAS PARTICIPAR?</Text>
-              <View style={styles.chipRow}>
-                <Chip
-                  label={ROLE_LABELS[Roles.GASTRONOMIC_EXPLORER]}
-                  selected={role === Roles.GASTRONOMIC_EXPLORER}
-                  onPress={() => setRole(Roles.GASTRONOMIC_EXPLORER)}
-                />
-                <Chip
-                  label={ROLE_LABELS[Roles.HUARIQUE_OWNER]}
-                  selected={role === Roles.HUARIQUE_OWNER}
-                  onPress={() => setRole(Roles.HUARIQUE_OWNER)}
-                />
-              </View>
-            </View>
-          )}
 
           {/* ── Form ── */}
           <View style={styles.formSection}>

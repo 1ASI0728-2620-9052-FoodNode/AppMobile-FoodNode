@@ -9,7 +9,10 @@ export class HttpReviewRepository {
   async publish(reviewData) {
     const response = await httpClient.post(
       `/community/huariques/${reviewData.huariqueId}/reviews`,
-      reviewData
+      {
+        rating: reviewData.rating,
+        comment: reviewData.comment,
+      }
     );
     return response.data;
   }

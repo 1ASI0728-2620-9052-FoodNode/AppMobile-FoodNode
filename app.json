@@ -24,7 +24,9 @@
       "package": "com.foodly.app",
       "permissions": [
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "web": {
@@ -39,7 +41,21 @@
           "locationAlwaysAndWhenInUsePermission": "Foodly necesita tu ubicación para mostrarte huariques cercanos.",
           "locationWhenInUsePermission": "Foodly necesita tu ubicación para mostrarte huariques cercanos."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": false,
+            "enableMinifyInReleaseBuilds": false
+          }
+        }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "883de888-cfd1-4527-bb56-e68f3be8b69d"
+      }
+    }
   }
 }

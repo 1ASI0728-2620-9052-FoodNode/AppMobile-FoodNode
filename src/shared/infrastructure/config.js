@@ -1,6 +1,12 @@
 import { DEMO_MODE } from '../demo/demoMode.js';
 
-export const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://10.0.2.2:8000';
+const RAW_API_URL =
+  process.env.EXPO_PUBLIC_API_URL ||
+  process.env.EXPO_PUBLIC_API_BASE_URL ||
+  'https://foodly-21206.chilecentral.cloudapp.azure.com';
+
+export const API_BASE_URL = RAW_API_URL.replace(/\/+$/, '');
+export const MESSAGING_WS_URL = `${API_BASE_URL.replace(/^http(s?):\/\//, 'ws$1://')}/messaging/ws`;
 export { DEMO_MODE };
 
 export { ENABLE_ROUTES } from '../featureFlags.js';

@@ -60,18 +60,6 @@ export function createContainer() {
   const restoreSessionHandler = new RestoreSessionQueryHandler(sessionStorage);
   const logoutHandler = new LogoutCommandHandler(sessionStorage);
 
-  // ── RADAR ──────────────────────────────────────────────────────────────────
-  const radarRepository = MOCK_FLAGS.radar
-    ? new MockRadarRepository()
-    : new HttpRadarRepository();
-
-  const h3IndexService = new H3JsIndexService();
-  const summaryProvider = new BusinessCommunitySummaryAdapter();
-  const locationProvider = new ExpoLocationProvider();
-
-  const searchHandler = new SearchNearbyHuariquesQueryHandler(radarRepository, summaryProvider);
-  const coverageHandler = new GetCoverageZoneQueryHandler(h3IndexService);
-
   // ── BUSINESS ───────────────────────────────────────────────────────────────
   const businessRepository = MOCK_FLAGS.business
     ? new MockBusinessRepository()
@@ -79,6 +67,20 @@ export function createContainer() {
 
   const getHuariqueHandler = new GetHuariqueByIdQueryHandler(businessRepository);
   const getHuariqueMenuHandler = new GetHuariqueMenuQueryHandler(businessRepository);
+
+  // ── RADAR ──────────────────────────────────────────────────────────────────
+  const radarRepository = MOCK_FLAGS.radar
+    ? new MockRadarRepository()
+    : new HttpRadarRepository();
+
+  const h3IndexService = new H3JsIndexService();
+  const summaryProvider = new BusinessCommunitySummaryAdapter(businessRepository, {
+    useMock: MOCK_FLAGS.business,
+  });
+  const locationProvider = new ExpoLocationProvider();
+
+  const searchHandler = new SearchNearbyHuariquesQueryHandler(radarRepository, summaryProvider);
+  const coverageHandler = new GetCoverageZoneQueryHandler(h3IndexService);
 
   // ── COMMUNITY ──────────────────────────────────────────────────────────────
   // Mock por defecto; Http solo con EXPO_PUBLIC_MOCK_COMMUNITY=false (y DEMO_MODE=false).

@@ -33,7 +33,8 @@ httpClient.interceptors.response.use(
   (response) => response,
 
   async (error) => {
-    if (error.response?.status === 401) {
+    const hadAuthHeader = Boolean(error.config?.headers?.Authorization);
+    if (error.response?.status === 401 && hadAuthHeader) {
       await secureStorage.deleteToken();
 
       if (_onUnauthorized) {

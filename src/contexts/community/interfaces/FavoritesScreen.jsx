@@ -10,9 +10,9 @@ import { DEMO_HUARIQUES } from '../../../shared/demo/demoHuariques.js';
 import { useDemoData } from '../../../app/providers/DemoDataProvider.jsx';
 
 export function FavoritesScreen() {
-  const { favorites, isFavorite, toggleFavorite } = useDemoData();
+  const { favorites, placesById, isFavorite, toggleFavorite } = useDemoData();
   const places = [...favorites]
-    .map((id) => DEMO_HUARIQUES.find((place) => place.id === id))
+    .map((id) => placesById.get(id) ?? DEMO_HUARIQUES.find((place) => place.id === id))
     .filter(Boolean);
 
   return (
